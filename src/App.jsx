@@ -133,6 +133,29 @@ const loadInventory = () => {
   }
 }
 
+function FamyMdrrmoLogo() {
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      width="28"
+      height="28"
+      role="img"
+      aria-label="Famy MDRRMO logo"
+      className="mdrrmo-logo-svg"
+    >
+      <circle cx="18" cy="18" r="16.5" fill="#0f294a" stroke="#facc15" strokeWidth="2" />
+      <path
+        d="M18 7.5L26.5 11v6.2c0 5.4-3.6 9.9-8.5 11.8-4.9-1.9-8.5-6.4-8.5-11.8V11L18 7.5Z"
+        fill="#1d4ed8"
+        stroke="#e2e8f0"
+        strokeWidth="1.2"
+      />
+      <path d="M16.6 13.2h2.8v3.4h3.4v2.8h-3.4v3.4h-2.8v-3.4h-3.4v-2.8h3.4v-3.4Z" fill="#ffffff" />
+      <circle cx="18" cy="18" r="15" fill="none" stroke="#38bdf8" strokeWidth="0.7" strokeDasharray="2 2" />
+    </svg>
+  )
+}
+
 function IncidentPinBadge({ color = '#ef4444' }) {
   return (
     <div className="incident-leaflet-marker">
@@ -919,10 +942,10 @@ function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark"><Bell size={20} /></div>
+          <div className="brand-mark"><FamyMdrrmoLogo /></div>
           <div>
             <strong>Famy<span>MDRRMO</span></strong>
-            <small>Operations Center</small>
+            <small>Command Center</small>
           </div>
         </div>
 
@@ -975,6 +998,7 @@ function App() {
           </div>
         </header>
 
+        {/* Remaining JSX unchanged from App_4.jsx */}
         {activeNav === 'Incident Report' ? (
           <section className="report-layout">
             <div className="report-main">

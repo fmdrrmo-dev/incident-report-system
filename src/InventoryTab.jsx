@@ -4,10 +4,10 @@ import './InventoryTab.css'
 import { supabase } from './supabaseClient'
 
 const inventorySections = [
-  { id: 'hospitals', label: 'Hospitals', icon: Building2, description: 'Manage facilities available in patient records.' },
-  { id: 'injuries', label: 'Injuries & complaints', icon: ClipboardList, description: 'Maintain the standard injury and complaint list.' },
-  { id: 'incidentTypes', label: 'Incident classifications', icon: Tags, description: 'Manage incident categories and their classifications.' },
-  { id: 'barangays', label: 'Barangays & others', icon: Map, description: 'Manage barangays and other local reference data.' },
+  { id: 'hospitals', label: 'Hospitals', icon: Building2, accent: '#0284c7', accentSoft: '#e0f2fe', description: 'Manage facilities available in patient records.' },
+  { id: 'injuries', label: 'Injuries & complaints', icon: ClipboardList, accent: '#e11d48', accentSoft: '#ffe4e6', description: 'Maintain the standard injury and complaint list.' },
+  { id: 'incidentTypes', label: 'Incident classifications', icon: Tags, accent: '#2563eb', accentSoft: '#dbeafe', description: 'Manage incident categories and their classifications.' },
+  { id: 'barangays', label: 'Barangays & others', icon: Map, accent: '#0d9488', accentSoft: '#ccfbf1', description: 'Manage barangays and other local reference data.' },
 ]
 
 const fieldDefinitions = {
@@ -251,23 +251,36 @@ export default function InventoryTab({ inventory, onInventoryChange }) {
       </div>
 
       <div className="inventory-summary-grid">
-        {inventorySections.map(({ id, label, icon: Icon }) => (
-          <article className={`inventory-summary-card ${activeSection === id ? 'selected' : ''}`} key={id}>
+        {inventorySections.map(({ id, label, icon: Icon, accent, accentSoft }) => (
+          <article
+            className={`inventory-summary-card ${activeSection === id ? 'selected' : ''}`}
+            style={{ '--tab-accent': accent, '--tab-soft': accentSoft }}
+            key={id}
+            onClick={() => { setActiveSection(id); setDraft(null); setEditingId(null); setSearch('') }}
+          >
             <span className="inventory-summary-icon"><Icon size={18} /></span>
             <div><small>{label}</small><strong>{(inventory[id] || []).length}</strong></div>
           </article>
         ))}
       </div>
 
-      <section className="panel inventory-panel">
+      <section className="panel inventory-panel" style={{ '--active-accent': section.accent, '--active-soft': section.accentSoft }}>
         <div className="inventory-panel-heading">
           <div><h2>Inventory lists</h2><p>{section.description}</p></div>
           <button type="button" className="primary-button inventory-add-button" onClick={beginAdd}><Plus size={16} /> Add {activeSection === 'incidentTypes' ? 'category' : activeSection === 'injuries' ? 'injury' : activeSection === 'barangays' ? 'reference' : 'hospital'}</button>
         </div>
         <div className="inventory-toolbar">
           <div className="inventory-tabs" role="tablist" aria-label="Inventory type">
-            {inventorySections.map(({ id, label, icon: Icon }) => (
-              <button type="button" role="tab" aria-selected={activeSection === id} className={activeSection === id ? 'active' : ''} key={id} onClick={() => { setActiveSection(id); setDraft(null); setEditingId(null); setSearch('') }}>
+            {inventorySections.map(({ id, label, icon: Icon, accent, accentSoft }) => (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSection === id}
+                className={activeSection === id ? 'active' : ''}
+                style={{ '--tab-accent': accent, '--tab-soft': accentSoft }}
+                key={id}
+                onClick={() => { setActiveSection(id); setDraft(null); setEditingId(null); setSearch('') }}
+              >
                 <Icon size={15} /><span>{label}</span><b>{(inventory[id] || []).length}</b>
               </button>
             ))}
@@ -291,10 +304,10 @@ export default function InventoryTab({ inventory, onInventoryChange }) {
           </form>
         )}
 
-        <div className="inventory-list" role="tabpanel">
+        <div className="inventory-list" role="tabpanel" key={activeSection}>
           <div className="inventory-list-heading"><strong>{section.label}</strong><span>{visibleEntries.length} item{visibleEntries.length === 1 ? '' : 's'}</span></div>
-          {visibleEntries.length ? visibleEntries.map((entry) => (
-            <article className="inventory-row" key={entry.id}>
+          {visibleEntries.length ? visibleEntries.map((entry, idx) => (
+            <article className="inventory-row" style={{ '--row-delay': `${Math.min(idx, 8) * 28}ms` }} key={entry.id}>
               <div className="inventory-entry-main">
                 {activeSection === 'incidentTypes' && <span className="inventory-category-dot" style={{ background: entry.color }} />}
                 <div><strong>{entry.name}</strong><div className="inventory-entry-details">{renderEntryDetails(entry)}</div></div>
