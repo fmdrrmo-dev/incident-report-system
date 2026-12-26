@@ -275,11 +275,3 @@ export async function deleteIncidentClassificationFromSupabase(categoryItem) {
   }
 }
 
-import {
-  uploadIncidentPhotos,
-  fetchIncidentsFromSupabase,
-  upsertIncidentToSupabase,
-  deleteIncidentFromSupabase,
-  fetchInjuriesComplaintsFromSupabase,
-  fetchIncidentClassificationsFromSupabase,
-} from './services/supabaseSync'
