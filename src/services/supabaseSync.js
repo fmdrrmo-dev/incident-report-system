@@ -13,6 +13,23 @@ function buildIncidentTitle(report) {
   return parts.join(' - ') || report.id || 'Incident Report'
 }
 
+function normalizeClassifications(value) {
+  if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean)
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value)
+      if (Array.isArray(parsed)) return parsed.map((item) => String(item).trim()).filter(Boolean)
+    } catch {
+      // Fallback to newline/comma-delimited text
+    }
+    return value
+      .split(/[\n,]/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+  }
+  return []
+}
+
 export async function uploadIncidentPhotos(files = []) {
   if (!supabase || !files.length) return []
 
@@ -146,3 +163,123 @@ export async function deleteIncidentFromSupabase(record) {
   const { error } = await supabase.from('incident_reports').delete().eq('id', targetId)
   if (error) throw error
 }
+
+export async function fetchInjuriesComplaintsFromSupabase() {
+  if (!supabase) return null
+  const { data, error } = await supabase
+    .from('injuries_complaints')
+    .select('*')
+    .order('name', { ascending: true })
+
+  if (error) throw error
+  return (data || []).map((row, index) => ({
+    id: row.id ?? `injury-${index}`,
+    supabaseId: isUuid(row.id) ? row.id : null,
+    name: row.name || row.title || '',
+    description: row.description || row.details || '',
+  }))
+}
+
+export async function upsertInjuryComplaintToSupabase(item) {
+  if (!supabase) return null
+  const payload = {
+    name: String(item.name || '').trim(),
+    description: String(item.description || '').trim(),
+  }
+  const existingUuid = isUuid(item.supabaseId) ? item.supabaseId : isUuid(item.id) ? item.id : null
+  if (existingUuid) payload.id = existingUuid
+
+  const query = existingUuid
+    ? supabase.from('injuries_complaints').upsert(payload, { onConflict: 'id' }).select().single()
+    : supabase.from('injuries_complaints').insert(payload).select().single()
+
+  const { data, error } = await query
+  if (error) throw error
+  return data
+}
+
+export async function deleteInjuryComplaintFromSupabase(item) {
+  if (!supabase) return
+  const targetId = isUuid(item?.supabaseId) ? item.supabaseId : isUuid(item?.id) ? item.id : null
+  if (targetId) {
+    const { error } = await supabase.from('injuries_complaints').delete().eq('id', targetId)
+    if (error) throw error
+    return
+  }
+  if (item?.name) {
+    const { error } = await supabase.from('injuries_complaints').delete().eq('name', item.name)
+    if (error) throw error
+  }
+}
+
+export async function fetchIncidentClassificationsFromSupabase() {
+  if (!supabase) return null
+  const { data, error } = await supabase
+    .from('incident_classifications')
+    .select('*')
+    .order('name', { ascending: true })
+
+  if (error) throw error
+  return (data || []).map((row, index) => {
+    const name = row.name || row.category || `Category ${index + 1}`
+    return {
+      id: row.id ?? `category-${name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}`,
+      supabaseId: isUuid(row.id) ? row.id : null,
+      name,
+      color: row.color || '#64748b',
+      description: row.description || '',
+      classifications: normalizeClassifications(row.classifications),
+    }
+  })
+}
+
+export async function upsertIncidentClassificationToSupabase(categoryItem) {
+  if (!supabase) return null
+  const payload = {
+    name: String(categoryItem.name || '').trim(),
+    color: categoryItem.color || '#64748b',
+    description: String(categoryItem.description || '').trim(),
+    classifications: normalizeClassifications(categoryItem.classifications),
+  }
+  const existingUuid = isUuid(categoryItem.supabaseId)
+    ? categoryItem.supabaseId
+    : isUuid(categoryItem.id)
+      ? categoryItem.id
+      : null
+  if (existingUuid) payload.id = existingUuid
+
+  const query = existingUuid
+    ? supabase.from('incident_classifications').upsert(payload, { onConflict: 'id' }).select().single()
+    : supabase.from('incident_classifications').insert(payload).select().single()
+
+  const { data, error } = await query
+  if (error) throw error
+  return data
+}
+
+export async function deleteIncidentClassificationFromSupabase(categoryItem) {
+  if (!supabase) return
+  const targetId = isUuid(categoryItem?.supabaseId)
+    ? categoryItem.supabaseId
+    : isUuid(categoryItem?.id)
+      ? categoryItem.id
+      : null
+  if (targetId) {
+    const { error } = await supabase.from('incident_classifications').delete().eq('id', targetId)
+    if (error) throw error
+    return
+  }
+  if (categoryItem?.name) {
+    const { error } = await supabase.from('incident_classifications').delete().eq('name', categoryItem.name)
+    if (error) throw error
+  }
+}
+
+import {
+  uploadIncidentPhotos,
+  fetchIncidentsFromSupabase,
+  upsertIncidentToSupabase,
+  deleteIncidentFromSupabase,
+  fetchInjuriesComplaintsFromSupabase,
+  fetchIncidentClassificationsFromSupabase,
+} from './services/supabaseSync'

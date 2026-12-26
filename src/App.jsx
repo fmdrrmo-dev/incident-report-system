@@ -20,6 +20,8 @@ import {
   fetchIncidentsFromSupabase,
   upsertIncidentToSupabase,
   deleteIncidentFromSupabase,
+  fetchInjuriesComplaintsFromSupabase,
+  fetchIncidentClassificationsFromSupabase,
 } from './services/supabaseSync'
 
 const DEFAULT_LATITUDE = '14.436561'
@@ -367,13 +369,14 @@ function ReviewLocationMap({ latitude, longitude, color }) {
 function ReviewBodyPins({ patient }) {
   const sides = ['front', 'back']
   const isFemale = patient.gender === 'Female'
+  const baseUrl = import.meta.env.BASE_URL || '/'
 
   return (
     <div className="review-body-pins">
       {sides.map((side) => {
         const modelSrc = isFemale
-          ? (side === 'front' ? '/models/femal-front.jpeg' : '/models/female-back.jpeg')
-          : (side === 'front' ? '/models/male-front.jpeg' : '/models/male-back.jpeg')
+          ? (side === 'front' ? `${baseUrl}models/femal-front.jpeg` : `${baseUrl}models/female-back.jpeg`)
+          : (side === 'front' ? `${baseUrl}models/male-front.jpeg` : `${baseUrl}models/male-back.jpeg`)
         const pins = patient.injuryPins.filter((pin) => pin.side === side)
 
         return (
@@ -397,10 +400,11 @@ function ReviewBodyPins({ patient }) {
 
 function WholeBodyModel({ pins, onAddPin, activeSide, onSideChange, gender = 'Male' }) {
   const isFemale = gender === 'Female'
+  const baseUrl = import.meta.env.BASE_URL || '/'
 
   const modelSrc = isFemale
-    ? (activeSide === 'front' ? '/models/femal-front.jpeg' : '/models/female-back.jpeg')
-    : (activeSide === 'front' ? '/models/male-front.jpeg' : '/models/male-back.jpeg')
+    ? (activeSide === 'front' ? `${baseUrl}models/femal-front.jpeg` : `${baseUrl}models/female-back.jpeg`)
+    : (activeSide === 'front' ? `${baseUrl}models/male-front.jpeg` : `${baseUrl}models/male-back.jpeg`)
 
   const handleClick = (event = {}) => {
     const rect = event.currentTarget?.getBoundingClientRect()
@@ -537,6 +541,7 @@ function App() {
 
   useEffect(() => {
     let active = true
+
     fetchIncidentsFromSupabase()
       .then((rows) => {
         if (active && Array.isArray(rows) && rows.length) {
@@ -544,6 +549,25 @@ function App() {
         }
       })
       .catch((err) => console.warn('Using local incidents cache:', err.message))
+
+    Promise.allSettled([
+      fetchInjuriesComplaintsFromSupabase(),
+      fetchIncidentClassificationsFromSupabase(),
+    ]).then(([injuriesRes, classificationsRes]) => {
+      if (!active) return
+      setInventory((prev) => ({
+        ...prev,
+        injuries:
+          injuriesRes.status === 'fulfilled' && Array.isArray(injuriesRes.value) && injuriesRes.value.length
+            ? injuriesRes.value
+            : prev.injuries,
+        incidentTypes:
+          classificationsRes.status === 'fulfilled' && Array.isArray(classificationsRes.value) && classificationsRes.value.length
+            ? classificationsRes.value
+            : prev.incidentTypes,
+      }))
+    })
+
     return () => { active = false }
   }, [])
 
