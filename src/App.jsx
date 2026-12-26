@@ -921,7 +921,7 @@ function App() {
         <div className="brand">
           <div className="brand-mark"><Bell size={20} /></div>
           <div>
-            <strong>Incident<span>Pro</span></strong>
+            <strong>Famy<span>MDRRMO</span></strong>
             <small>Operations Center</small>
           </div>
         </div>
